@@ -4,6 +4,7 @@ abstract final class ReminderNotificationIds {
     required String userId,
     required String reminderEventId,
   }) {
-    return Object.hash(userId, reminderEventId) & 0x7fffffff;
+    final hash = Object.hash(userId, reminderEventId) & 0x7fffffff;
+    return hash == 0 ? 1 : hash;
   }
 }

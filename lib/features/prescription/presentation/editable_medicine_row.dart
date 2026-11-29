@@ -15,6 +15,7 @@ class EditableMedicineRow {
     this.additionalNotes = '',
     MedicationReminderSchedule? reminderSchedule,
     this.confirmed = false,
+    this.temporaryPhotoPath,
   }) : reminderSchedule = reminderSchedule ?? MedicationReminderSchedule.defaults();
 
   factory EditableMedicineRow.fromDraft(MedicineDraft draft, {required String id}) {
@@ -49,6 +50,8 @@ class EditableMedicineRow {
   String additionalNotes;
   MedicationReminderSchedule reminderSchedule;
   bool confirmed;
+  /// Local file picked during review (not persisted until submit).
+  String? temporaryPhotoPath;
 
   bool get hasUncertainFields => !confirmed;
 

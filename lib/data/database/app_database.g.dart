@@ -1525,6 +1525,17 @@ class $MedicinesTable extends Medicines
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta(
+    'imagePath',
+  );
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+    'image_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1546,6 +1557,7 @@ class $MedicinesTable extends Medicines
     scheduleRuleId,
     frequencyConfidence,
     reminderScheduleJson,
+    imagePath,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1723,6 +1735,12 @@ class $MedicinesTable extends Medicines
         ),
       );
     }
+    if (data.containsKey('image_path')) {
+      context.handle(
+        _imagePathMeta,
+        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
+      );
+    }
     return context;
   }
 
@@ -1808,6 +1826,10 @@ class $MedicinesTable extends Medicines
         DriftSqlType.string,
         data['${effectivePrefix}reminder_schedule_json'],
       ),
+      imagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_path'],
+      ),
     );
   }
 
@@ -1837,6 +1859,7 @@ class Medicine extends DataClass implements Insertable<Medicine> {
   final String? scheduleRuleId;
   final String frequencyConfidence;
   final String? reminderScheduleJson;
+  final String? imagePath;
   const Medicine({
     required this.id,
     required this.userId,
@@ -1857,6 +1880,7 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     this.scheduleRuleId,
     required this.frequencyConfidence,
     this.reminderScheduleJson,
+    this.imagePath,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1889,6 +1913,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     map['frequency_confidence'] = Variable<String>(frequencyConfidence);
     if (!nullToAbsent || reminderScheduleJson != null) {
       map['reminder_schedule_json'] = Variable<String>(reminderScheduleJson);
+    }
+    if (!nullToAbsent || imagePath != null) {
+      map['image_path'] = Variable<String>(imagePath);
     }
     return map;
   }
@@ -1924,6 +1951,9 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       reminderScheduleJson: reminderScheduleJson == null && nullToAbsent
           ? const Value.absent()
           : Value(reminderScheduleJson),
+      imagePath: imagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imagePath),
     );
   }
 
@@ -1956,6 +1986,7 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       reminderScheduleJson: serializer.fromJson<String?>(
         json['reminderScheduleJson'],
       ),
+      imagePath: serializer.fromJson<String?>(json['imagePath']),
     );
   }
   @override
@@ -1981,6 +2012,7 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       'scheduleRuleId': serializer.toJson<String?>(scheduleRuleId),
       'frequencyConfidence': serializer.toJson<String>(frequencyConfidence),
       'reminderScheduleJson': serializer.toJson<String?>(reminderScheduleJson),
+      'imagePath': serializer.toJson<String?>(imagePath),
     };
   }
 
@@ -2004,6 +2036,7 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     Value<String?> scheduleRuleId = const Value.absent(),
     String? frequencyConfidence,
     Value<String?> reminderScheduleJson = const Value.absent(),
+    Value<String?> imagePath = const Value.absent(),
   }) => Medicine(
     id: id ?? this.id,
     userId: userId ?? this.userId,
@@ -2028,6 +2061,7 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     reminderScheduleJson: reminderScheduleJson.present
         ? reminderScheduleJson.value
         : this.reminderScheduleJson,
+    imagePath: imagePath.present ? imagePath.value : this.imagePath,
   );
   Medicine copyWithCompanion(MedicinesCompanion data) {
     return Medicine(
@@ -2068,6 +2102,7 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       reminderScheduleJson: data.reminderScheduleJson.present
           ? data.reminderScheduleJson.value
           : this.reminderScheduleJson,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
     );
   }
 
@@ -2092,7 +2127,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
           ..write('confirmedByUser: $confirmedByUser, ')
           ..write('scheduleRuleId: $scheduleRuleId, ')
           ..write('frequencyConfidence: $frequencyConfidence, ')
-          ..write('reminderScheduleJson: $reminderScheduleJson')
+          ..write('reminderScheduleJson: $reminderScheduleJson, ')
+          ..write('imagePath: $imagePath')
           ..write(')'))
         .toString();
   }
@@ -2118,6 +2154,7 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     scheduleRuleId,
     frequencyConfidence,
     reminderScheduleJson,
+    imagePath,
   );
   @override
   bool operator ==(Object other) =>
@@ -2141,7 +2178,8 @@ class Medicine extends DataClass implements Insertable<Medicine> {
           other.confirmedByUser == this.confirmedByUser &&
           other.scheduleRuleId == this.scheduleRuleId &&
           other.frequencyConfidence == this.frequencyConfidence &&
-          other.reminderScheduleJson == this.reminderScheduleJson);
+          other.reminderScheduleJson == this.reminderScheduleJson &&
+          other.imagePath == this.imagePath);
 }
 
 class MedicinesCompanion extends UpdateCompanion<Medicine> {
@@ -2164,6 +2202,7 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
   final Value<String?> scheduleRuleId;
   final Value<String> frequencyConfidence;
   final Value<String?> reminderScheduleJson;
+  final Value<String?> imagePath;
   final Value<int> rowid;
   const MedicinesCompanion({
     this.id = const Value.absent(),
@@ -2185,6 +2224,7 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     this.scheduleRuleId = const Value.absent(),
     this.frequencyConfidence = const Value.absent(),
     this.reminderScheduleJson = const Value.absent(),
+    this.imagePath = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MedicinesCompanion.insert({
@@ -2207,6 +2247,7 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     this.scheduleRuleId = const Value.absent(),
     required String frequencyConfidence,
     this.reminderScheduleJson = const Value.absent(),
+    this.imagePath = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        userId = Value(userId),
@@ -2241,6 +2282,7 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     Expression<String>? scheduleRuleId,
     Expression<String>? frequencyConfidence,
     Expression<String>? reminderScheduleJson,
+    Expression<String>? imagePath,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2265,6 +2307,7 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
         'frequency_confidence': frequencyConfidence,
       if (reminderScheduleJson != null)
         'reminder_schedule_json': reminderScheduleJson,
+      if (imagePath != null) 'image_path': imagePath,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2289,6 +2332,7 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     Value<String?>? scheduleRuleId,
     Value<String>? frequencyConfidence,
     Value<String?>? reminderScheduleJson,
+    Value<String?>? imagePath,
     Value<int>? rowid,
   }) {
     return MedicinesCompanion(
@@ -2311,6 +2355,7 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
       scheduleRuleId: scheduleRuleId ?? this.scheduleRuleId,
       frequencyConfidence: frequencyConfidence ?? this.frequencyConfidence,
       reminderScheduleJson: reminderScheduleJson ?? this.reminderScheduleJson,
+      imagePath: imagePath ?? this.imagePath,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2377,6 +2422,9 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
         reminderScheduleJson.value,
       );
     }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2405,6 +2453,7 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
           ..write('scheduleRuleId: $scheduleRuleId, ')
           ..write('frequencyConfidence: $frequencyConfidence, ')
           ..write('reminderScheduleJson: $reminderScheduleJson, ')
+          ..write('imagePath: $imagePath, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4510,6 +4559,7 @@ typedef $$MedicinesTableCreateCompanionBuilder = MedicinesCompanion Function({
   Value<String?> scheduleRuleId,
   required String frequencyConfidence,
   Value<String?> reminderScheduleJson,
+  Value<String?> imagePath,
   Value<int> rowid,
 });
 typedef $$MedicinesTableUpdateCompanionBuilder = MedicinesCompanion Function({
@@ -4532,6 +4582,7 @@ typedef $$MedicinesTableUpdateCompanionBuilder = MedicinesCompanion Function({
   Value<String?> scheduleRuleId,
   Value<String> frequencyConfidence,
   Value<String?> reminderScheduleJson,
+  Value<String?> imagePath,
   Value<int> rowid,
 });
 
@@ -4684,6 +4735,11 @@ class $$MedicinesTableFilterComposer
 
   ColumnFilters<String> get reminderScheduleJson => $composableBuilder(
     column: $table.reminderScheduleJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4853,6 +4909,11 @@ class $$MedicinesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$UsersTableOrderingComposer get userId {
     final $$UsersTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4975,6 +5036,9 @@ class $$MedicinesTableAnnotationComposer
     column: $table.reminderScheduleJson,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
 
   $$UsersTableAnnotationComposer get userId {
     final $$UsersTableAnnotationComposer composer = $composerBuilder(
@@ -5099,6 +5163,7 @@ class $$MedicinesTableTableManager
                 Value<String?> scheduleRuleId = const Value.absent(),
                 Value<String> frequencyConfidence = const Value.absent(),
                 Value<String?> reminderScheduleJson = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicinesCompanion(
                 id: id,
@@ -5120,6 +5185,7 @@ class $$MedicinesTableTableManager
                 scheduleRuleId: scheduleRuleId,
                 frequencyConfidence: frequencyConfidence,
                 reminderScheduleJson: reminderScheduleJson,
+                imagePath: imagePath,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5143,6 +5209,7 @@ class $$MedicinesTableTableManager
                 Value<String?> scheduleRuleId = const Value.absent(),
                 required String frequencyConfidence,
                 Value<String?> reminderScheduleJson = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MedicinesCompanion.insert(
                 id: id,
@@ -5164,6 +5231,7 @@ class $$MedicinesTableTableManager
                 scheduleRuleId: scheduleRuleId,
                 frequencyConfidence: frequencyConfidence,
                 reminderScheduleJson: reminderScheduleJson,
+                imagePath: imagePath,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

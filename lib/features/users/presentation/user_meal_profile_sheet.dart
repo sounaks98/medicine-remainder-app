@@ -88,8 +88,8 @@ class _UserMealProfileSheetState extends ConsumerState<UserMealProfileSheet> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Used for meal-based reminders on this device. You can skip meals '
-              'without fixed times.',
+              'We use these times for reminders tied to breakfast, lunch, or dinner. '
+              'You can skip a meal if you don’t eat it at a regular time.',
             ),
             const SizedBox(height: 16),
             for (final meal in MealSlot.values) ...[

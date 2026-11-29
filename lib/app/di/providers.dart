@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:medicine_remainder_app/features/medicines/data/medicine_image_store.dart';
 import 'package:medicine_remainder_app/features/prescription/data/prescription_image_store.dart';
 import 'package:medicine_remainder_app/features/prescription/domain/prescription_extraction_orchestrator.dart';
 import 'package:medicine_remainder_app/features/prescription/domain/prescription_extraction_pipeline.dart';
@@ -13,6 +14,10 @@ import 'package:medicine_remainder_app/services/ocr/prescription_image_verifier.
 
 final prescriptionImageStoreProvider = Provider<PrescriptionImageStore>(
   (ref) => const PrescriptionImageStore(),
+);
+
+final medicineImageStoreProvider = Provider<MedicineImageStore>(
+  (ref) => const MedicineImageStore(),
 );
 
 final prescriptionImportProvider = Provider<PrescriptionImport>(

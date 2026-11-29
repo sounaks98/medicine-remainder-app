@@ -62,6 +62,7 @@ class DriftMedicineRepository implements MedicineRepository {
         scheduleRuleId: Value(record.scheduleRuleId),
         frequencyConfidence: Value(record.frequencyConfidence.name),
         reminderScheduleJson: Value(record.reminderScheduleJson),
+        imagePath: Value(record.imagePath),
       ),
     );
     return record;
@@ -99,6 +100,7 @@ class DriftMedicineRepository implements MedicineRepository {
         orElse: () => FieldConfidence.missing,
       ),
       reminderScheduleJson: row.reminderScheduleJson,
+      imagePath: row.imagePath,
     );
   }
 }

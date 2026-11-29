@@ -16,6 +16,7 @@ void main() {
   test('schema version matches migration constants', () {
     expect(db.schemaVersion, DatabaseMigrations.currentVersion);
     expect(DatabaseMigrations.supportedVersions, contains(1));
+    expect(DatabaseMigrations.supportedVersions, contains(3));
   });
 
   test('onCreate builds all tables with foreign keys enabled', () async {

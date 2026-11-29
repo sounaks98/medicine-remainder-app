@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:medicine_remainder_app/shared/models/medication_extraction_draft.dart';
-/// JSON schema constants and strict parse/serialize for medication drafts (P4-01).
+/// Rules for reading and writing medicine draft data safely.
 abstract final class MedicationSchema {
   static const int currentVersion = 1;
   static const String schemaName = 'medication_schema_v1';

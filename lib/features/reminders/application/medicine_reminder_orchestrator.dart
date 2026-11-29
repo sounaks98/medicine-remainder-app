@@ -1,31 +1,33 @@
 import 'package:medicine_remainder_app/features/medicines/data/medicine_repository.dart';
 import 'package:medicine_remainder_app/features/medicines/domain/medication_record.dart';
 import 'package:medicine_remainder_app/features/reminders/data/drift_reminder_repository.dart';
+import 'package:medicine_remainder_app/features/reminders/data/medicine_alarm_runtime.dart';
 import 'package:medicine_remainder_app/features/reminders/data/notification_scheduler.dart';
 import 'package:medicine_remainder_app/features/reminders/domain/medication_reminder_schedule.dart';
 import 'package:medicine_remainder_app/features/reminders/domain/meal_schedule_resolver.dart';
-import 'package:medicine_remainder_app/features/reminders/domain/reminder_event_id.dart';
+import 'package:medicine_remainder_app/features/reminders/domain/medicine_schedule_result.dart';
+import 'package:medicine_remainder_app/features/reminders/domain/reminder_alarm_payload.dart';
 import 'package:medicine_remainder_app/features/reminders/domain/reminder_notification_copy.dart';
+import 'package:medicine_remainder_app/features/reminders/domain/reminder_occurrence_id.dart';
 import 'package:medicine_remainder_app/features/reminders/domain/reminder_schedule_planner.dart';
 import 'package:medicine_remainder_app/features/users/domain/user_meal_profile.dart';
-import 'package:uuid/uuid.dart';
 
-/// Schedules and cancels local notifications for confirmed medicines.
+/// Schedules and cancels native medicine alarms for confirmed medicines.
 class MedicineReminderOrchestrator {
   MedicineReminderOrchestrator({
     required MedicineRepository medicineRepository,
     required DriftReminderRepository reminderRepository,
+    required MedicineAlarmRuntime alarmRuntime,
     required NotificationScheduler notificationScheduler,
-    Uuid? uuid,
   })  : _medicineRepository = medicineRepository,
         _reminderRepository = reminderRepository,
-        _notificationScheduler = notificationScheduler,
-        _uuid = uuid ?? const Uuid();
+        _alarmRuntime = alarmRuntime,
+        _notificationScheduler = notificationScheduler;
 
   final MedicineRepository _medicineRepository;
   final DriftReminderRepository _reminderRepository;
+  final MedicineAlarmRuntime _alarmRuntime;
   final NotificationScheduler _notificationScheduler;
-  final Uuid _uuid;
 
   static const _maxNotificationsPerMedicine = 128;
   static const _planner = ReminderSchedulePlanner();
@@ -34,33 +36,43 @@ class MedicineReminderOrchestrator {
     required String userId,
     required String medicineId,
   }) async {
-    final eventIds =
-        await _reminderRepository.listEventIdsForMedicine(medicineId);
-    for (final eventId in eventIds) {
-      await _notificationScheduler.cancel(
-        ReminderNotificationIds.forEvent(
-          userId: userId,
-          reminderEventId: eventId,
-        ),
+    final events =
+        await _reminderRepository.listCancellableForMedicine(medicineId);
+    for (final event in events) {
+      final alarmId = ReminderOccurrenceIds.alarmIdForEvent(
+        userId: userId,
+        reminderEventId: event.id,
       );
+      await _alarmRuntime.stop(alarmId);
     }
-    await _reminderRepository.deleteEventsForMedicine(medicineId);
+    await _reminderRepository.deleteCancellableForMedicine(medicineId);
   }
 
-  Future<int> scheduleMedicine({
+  Future<MedicineScheduleResult> scheduleMedicine({
     required String userId,
     required String displayName,
     required MedicationRecord record,
     required UserMealProfile mealProfile,
+    bool checkExactAlarmPermission = true,
   }) async {
     final schedule = MedicationReminderSchedule.decodeJson(
       record.reminderScheduleJson,
     );
     if (schedule == null) {
-      return 0;
+      return const MedicineScheduleResult(scheduledCount: 0);
     }
 
     _validateMealSchedule(schedule, mealProfile);
+
+    if (checkExactAlarmPermission) {
+      final canExact = await _notificationScheduler.canScheduleExactAlarms();
+      if (!canExact) {
+        return const MedicineScheduleResult(
+          scheduledCount: 0,
+          failure: MedicineScheduleFailure.exactAlarmPermissionMissing,
+        );
+      }
+    }
 
     final now = DateTime.now();
     final fireTimes = _planner
@@ -73,26 +85,43 @@ class MedicineReminderOrchestrator {
 
     var scheduled = 0;
     for (final fireAt in fireTimes) {
-      final eventId = _uuid.v4();
-      await _reminderRepository.insertPendingEvent(
+      final eventId = ReminderOccurrenceIds.eventIdForFire(
+        userId: userId,
+        medicineId: record.id,
+        fireAtLocal: fireAt,
+      );
+      final alarmId = ReminderOccurrenceIds.alarmIdForEvent(
+        userId: userId,
+        reminderEventId: eventId,
+      );
+      final payload = ReminderAlarmPayload(
+        userId: userId,
+        medicineId: record.id,
+        reminderEventId: eventId,
+        scheduledAt: fireAt,
+      );
+      final armed = await _alarmRuntime.setAlarm(
+        alarmId: alarmId,
+        fireAtLocal: fireAt,
+        title: title,
+        body: body,
+        payload: payload,
+      );
+      if (!armed) {
+        return MedicineScheduleResult(
+          scheduledCount: scheduled,
+          failure: MedicineScheduleFailure.alarmSetFailed,
+        );
+      }
+      await _reminderRepository.upsertPendingEvent(
         id: eventId,
         userId: userId,
         medicineId: record.id,
         fireAt: fireAt,
       );
-      await _notificationScheduler.schedule(
-        notificationId: ReminderNotificationIds.forEvent(
-          userId: userId,
-          reminderEventId: eventId,
-        ),
-        fireAtLocal: fireAt,
-        title: title,
-        body: body,
-        payload: '{"userId":"$userId","medicineId":"${record.id}"}',
-      );
       scheduled++;
     }
-    return scheduled;
+    return MedicineScheduleResult(scheduledCount: scheduled);
   }
 
   Future<int> rescheduleAllForUser({
@@ -105,12 +134,14 @@ class MedicineReminderOrchestrator {
     var total = 0;
     for (final record in medicines) {
       await cancelPendingForMedicine(userId: userId, medicineId: record.id);
-      total += await scheduleMedicine(
+      final result = await scheduleMedicine(
         userId: userId,
         displayName: displayName,
         record: record,
         mealProfile: mealProfile,
+        checkExactAlarmPermission: false,
       );
+      total += result.scheduledCount;
     }
     return total;
   }
@@ -124,13 +155,12 @@ class MedicineReminderOrchestrator {
     }
     if (!mealProfile.isMealConfigured(schedule.meal.meal)) {
       throw StateError(
-        'Set ${schedule.meal.meal.label.toLowerCase()} time in profile '
-        'settings before using meal-based reminders.',
+        'Set ${schedule.meal.meal.label.toLowerCase()} time in profile settings '
+        'before using meal-based reminders.',
       );
     }
   }
 
-  /// Ensures at least one future fire time exists for meal-based rows.
   int countUpcoming({
     required MedicationReminderSchedule schedule,
     required UserMealProfile mealProfile,
@@ -148,5 +178,66 @@ class MedicineReminderOrchestrator {
     } on MissingMealTimeException {
       return 0;
     }
+  }
+
+  /// Expected future fire times for a confirmed medicine (used by reconciliation).
+  Future<bool> armOccurrence({
+    required String userId,
+    required String displayName,
+    required MedicationRecord record,
+    required DateTime fireAt,
+  }) async {
+    final eventId = ReminderOccurrenceIds.eventIdForFire(
+      userId: userId,
+      medicineId: record.id,
+      fireAtLocal: fireAt,
+    );
+    final alarmId = ReminderOccurrenceIds.alarmIdForEvent(
+      userId: userId,
+      reminderEventId: eventId,
+    );
+    final title = ReminderNotificationCopy.title(displayName: displayName);
+    final body = ReminderNotificationCopy.body(medicine: record);
+    final payload = ReminderAlarmPayload(
+      userId: userId,
+      medicineId: record.id,
+      reminderEventId: eventId,
+      scheduledAt: fireAt,
+    );
+    final armed = await _alarmRuntime.setAlarm(
+      alarmId: alarmId,
+      fireAtLocal: fireAt,
+      title: title,
+      body: body,
+      payload: payload,
+    );
+    if (!armed) {
+      return false;
+    }
+    await _reminderRepository.upsertPendingEvent(
+      id: eventId,
+      userId: userId,
+      medicineId: record.id,
+      fireAt: fireAt,
+    );
+    return true;
+  }
+
+  List<DateTime> planFutureFires({
+    required MedicationRecord record,
+    required UserMealProfile mealProfile,
+  }) {
+    final schedule = MedicationReminderSchedule.decodeJson(
+      record.reminderScheduleJson,
+    );
+    if (schedule == null) {
+      return const [];
+    }
+    final now = DateTime.now();
+    return _planner
+        .expand(schedule: schedule, mealProfile: mealProfile)
+        .where((t) => t.isAfter(now))
+        .take(_maxNotificationsPerMedicine)
+        .toList();
   }
 }

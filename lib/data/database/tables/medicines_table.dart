@@ -24,6 +24,7 @@ class Medicines extends Table {
   TextColumn get scheduleRuleId => text().nullable()();
   TextColumn get frequencyConfidence => text()();
   TextColumn get reminderScheduleJson => text().nullable()();
+  TextColumn get imagePath => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

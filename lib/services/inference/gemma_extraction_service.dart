@@ -64,17 +64,17 @@ class GemmaExtractionService implements MedicationExtractionService {
   Future<MedicationExtractionDraft> extract(
     ExtractionRequest request,
   ) async {
-    onProgress?.call(const GemmaExtractionProgress('Preparing AI model'));
+    onProgress?.call(const GemmaExtractionProgress('Getting ready…'));
     await _assetManager.refreshStatus();
 
-    onProgress?.call(const GemmaExtractionProgress('Loading Gemma 3n'));
+    onProgress?.call(const GemmaExtractionProgress('Loading reader…'));
     await _assetManager.initializeEngine();
 
     final systemPrompt = await _loadSystemPrompt();
     const userPrompt =
         'Extract all medicines from this prescription image as JSON.';
 
-    onProgress?.call(const GemmaExtractionProgress('Analyzing prescription'));
+    onProgress?.call(const GemmaExtractionProgress('Reading your prescription…'));
     final plainImagePath = await _materializePlainImageFile(request.imagePath);
     try {
       final json = await _client.processPrescriptionImage(
@@ -84,12 +84,12 @@ class GemmaExtractionService implements MedicationExtractionService {
       );
 
       onProgress?.call(
-        const GemmaExtractionProgress('Extracting medicine information'),
+        const GemmaExtractionProgress('Finding medicines…'),
       );
 
       final rawOutput = jsonEncode(json);
       onProgress?.call(
-        const GemmaExtractionProgress('Validating extracted information'),
+        const GemmaExtractionProgress('Double-checking details…'),
       );
 
       return _mapper.toDraft(
@@ -107,7 +107,7 @@ class GemmaExtractionService implements MedicationExtractionService {
   Future<String> _materializePlainImageFile(String storePath) async {
     final bytes = await _imageStore.readBytes(storePath);
     if (bytes.length < 4) {
-      throw StateError('Prescription image is empty or unreadable');
+      throw StateError('That photo looks empty or unreadable. Try another image.');
     }
     final dir = await getTemporaryDirectory();
     final file = File(

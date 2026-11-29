@@ -8,7 +8,9 @@ import 'package:medicine_remainder_app/features/prescription/presentation/docume
 import 'package:medicine_remainder_app/features/prescription/presentation/extraction_review_screen.dart';
 import 'package:medicine_remainder_app/features/prescription/presentation/model_spike_screen.dart';
 import 'package:medicine_remainder_app/features/prescription/presentation/prescription_review_screen.dart';
+import 'package:medicine_remainder_app/features/reminders/data/reminder_bootstrap.dart';
 import 'package:medicine_remainder_app/features/reminders/presentation/adherence_screen.dart';
+import 'package:medicine_remainder_app/features/reminders/presentation/medicine_ringing_screen.dart';
 import 'package:medicine_remainder_app/features/users/application/active_user_controller.dart';
 import 'package:medicine_remainder_app/features/users/presentation/add_user_screen.dart';
 import 'package:medicine_remainder_app/features/prescription/application/prescription_flow_state.dart';
@@ -28,6 +30,7 @@ abstract final class AppRoutes {
   static const ocrReview = '/ocr-review';
   static const extractionReview = '/extraction-review';
   static const adherence = '/adherence';
+  static const ringing = '/ringing';
   static const modelSpike = '/dev/model-spike';
 
   static bool isPrescriptionFlowPath(String path) {
@@ -36,6 +39,10 @@ abstract final class AppRoutes {
         path == prescriptionReview ||
         path == extractionReview ||
         path == ocrReview;
+  }
+
+  static bool isAlarmFlowPath(String path) {
+    return path == ringing;
   }
 }
 
@@ -54,7 +61,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       }
 
       final path = state.uri.path;
-      if (AppRoutes.isPrescriptionFlowPath(path)) {
+      if (AppRoutes.isPrescriptionFlowPath(path) ||
+          AppRoutes.isAlarmFlowPath(path)) {
         return null;
       }
       final onUsersList = path == AppRoutes.users;
@@ -138,7 +146,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               : flow.documentImagePath;
           if (imagePath == null || imagePath.isEmpty) {
             return const _RouteErrorScreen(
-              message: 'Missing document verification arguments.',
+              message: 'Open this screen from the prescription photo flow.',
             );
           }
           return DocumentVerifyScreen(imagePath: imagePath);
@@ -166,7 +174,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             );
           }
           return const _RouteErrorScreen(
-            message: 'Missing prescription review arguments.',
+            message: 'Start again from your prescription photo to review medicines.',
           );
         },
       ),
@@ -176,7 +184,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           final extra = state.extra;
           if (extra is! ExtractionReviewRouteArgs) {
             return const _RouteErrorScreen(
-              message: 'Missing extraction review arguments.',
+              message: 'Start again from your prescription photo to continue.',
             );
           }
           return ExtractionReviewScreen(
@@ -190,6 +198,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.adherence,
         builder: (context, state) => const AdherenceScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.ringing,
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is! MedicineRingingRouteArgs) {
+            return const _RouteErrorScreen(
+              message: 'Open the reminder from the notification to respond to it.',
+            );
+          }
+          return ringingScreenFromArgs(extra);
+        },
       ),
       if (kDebugMode)
         GoRoute(
@@ -207,7 +227,7 @@ class _RouteErrorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Navigation error')),
+      appBar: AppBar(title: const Text('Can’t open page')),
       body: Center(child: Text(message)),
     );
   }

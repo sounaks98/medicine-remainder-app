@@ -310,7 +310,8 @@ class MedicineReviewScheduleSection extends StatelessWidget {
         );
       }
     } on MissingMealTimeException catch (error) {
-      preview = error.toString();
+      preview =
+          'Set ${error.meal.label.toLowerCase()} time in your profile to preview.';
     }
 
     return Text(

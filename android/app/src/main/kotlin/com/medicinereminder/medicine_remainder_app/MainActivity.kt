@@ -1,6 +1,10 @@
 package com.medicinereminder.medicine_remainder_app
 
 import android.content.ComponentCallbacks2
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
 import com.medicinereminder.medicine_remainder_app.gemma.GemmaConstants
 import com.medicinereminder.medicine_remainder_app.gemma.GemmaPlatformChannel
 import io.flutter.embedding.android.FlutterActivity
@@ -10,6 +14,35 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var gemmaChannel: GemmaPlatformChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+            )
+        }
+        handleRingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleRingIntent(intent)
+    }
+
+    private fun handleRingIntent(intent: Intent?) {
+        if (intent?.action != "com.gdelataillade.alarm.action.RING") {
+            return
+        }
+        // Flutter `alarm` plugin and ReminderBootstrap open /ringing from the
+        // payload; the RING intent ensures MainActivity is visible on lock screen.
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

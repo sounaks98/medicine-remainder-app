@@ -1,4 +1,4 @@
-/// Drift table name constants (definitions live under `tables/`).
+/// Names of tables in the local medicine database.
 abstract final class SchemaTables {
   static const String users = 'users';
   static const String medicines = 'medicines';

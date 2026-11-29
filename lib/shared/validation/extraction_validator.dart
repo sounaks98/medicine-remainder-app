@@ -2,11 +2,11 @@ import 'package:medicine_remainder_app/shared/models/field_confidence.dart';
 import 'package:medicine_remainder_app/shared/models/medication_extraction_draft.dart';
 import 'package:medicine_remainder_app/shared/models/medication_field.dart';
 
-/// Rejects invalid or hallucinated schedules before confirmation (P4-02).
+/// Catches unreasonable reminder schedules before you confirm a medicine.
 class ExtractionValidator {
   const ExtractionValidator();
 
-  /// Human confirmation is always required before reminders or DB persistence.
+  /// You must confirm each medicine before reminders or saving.
   bool canAutoSchedule({
     required ReviewStatus reviewStatus,
     required bool confirmedByUser,
@@ -14,7 +14,7 @@ class ExtractionValidator {
     return reviewStatus == ReviewStatus.confirmed && confirmedByUser;
   }
 
-  /// Validates a draft prior to user confirm; returns blocking errors and warnings.
+  /// Checks a draft before confirm; returns errors and warnings to show you.
   ExtractionValidationResult validateDraft(MedicationExtractionDraft draft) {
     final errors = <String>[];
     final warnings = <String>[];
@@ -44,7 +44,7 @@ class ExtractionValidator {
       if (!_isEmpty(medicine.frequency) &&
           medicine.frequency.confidence == FieldConfidence.uncertain) {
         warnings.add(
-          '$label: frequency looks uncertain; reminders stay blocked until you confirm.',
+          '$label: double-check the frequency before you confirm.',
         );
       }
     }
@@ -54,7 +54,7 @@ class ExtractionValidator {
       confirmedByUser: false,
     )) {
       warnings.add(
-        'Reminders and schedules stay disabled until you tap Confirm.',
+        'Reminders stay off until you confirm each medicine.',
       );
     }
 
@@ -65,7 +65,7 @@ class ExtractionValidator {
     );
   }
 
-  /// Whether schedule expansion is allowed for a confirmed medicine snapshot.
+  /// Whether reminder times can be calculated for this confirmed medicine.
   bool canScheduleMedicine({
     required ReviewStatus reviewStatus,
     required bool confirmedByUser,

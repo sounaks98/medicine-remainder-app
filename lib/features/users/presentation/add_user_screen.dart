@@ -49,7 +49,7 @@ class _AddUserScreenState extends ConsumerState<AddUserScreen> {
     } on UserRepositoryException catch (error) {
       setState(() => _error = error.message);
     } catch (error) {
-      setState(() => _error = error.toString());
+      setState(() => _error = 'Could not create this profile. Please try again.');
     } finally {
       if (mounted) {
         setState(() => _saving = false);

@@ -40,6 +40,9 @@ class AppDatabase extends _$AppDatabase {
         if (from < 2 && to >= 2) {
           await m.addColumn(medicines, medicines.reminderScheduleJson);
         }
+        if (from < 3 && to >= 3) {
+          await m.addColumn(medicines, medicines.imagePath);
+        }
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');

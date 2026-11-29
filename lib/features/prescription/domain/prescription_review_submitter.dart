@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:medicine_remainder_app/features/medicines/data/medicine_image_store.dart';
 import 'package:medicine_remainder_app/features/medicines/data/medicine_repository.dart';
 
 import 'package:medicine_remainder_app/features/medicines/domain/medication_record.dart';
@@ -15,6 +18,7 @@ import 'package:medicine_remainder_app/features/reminders/data/notification_sche
 import 'package:medicine_remainder_app/features/reminders/domain/medication_reminder_schedule.dart';
 
 import 'package:medicine_remainder_app/features/reminders/domain/medication_course.dart';
+import 'package:medicine_remainder_app/features/reminders/domain/medicine_schedule_result.dart';
 
 import 'package:medicine_remainder_app/features/users/data/user_meal_profile_store.dart';
 
@@ -61,7 +65,7 @@ class PrescriptionReviewSubmitter {
     required UserRepository userRepository,
 
     required UserMealProfileStore mealProfileStore,
-
+    required MedicineImageStore medicineImageStore,
   })  : _medicineRepository = medicineRepository,
 
         _prescriptionRepository = prescriptionRepository,
@@ -72,7 +76,8 @@ class PrescriptionReviewSubmitter {
 
         _userRepository = userRepository,
 
-        _mealProfileStore = mealProfileStore;
+        _mealProfileStore = mealProfileStore,
+        _medicineImageStore = medicineImageStore;
 
 
 
@@ -87,6 +92,7 @@ class PrescriptionReviewSubmitter {
   final UserRepository _userRepository;
 
   final UserMealProfileStore _mealProfileStore;
+  final MedicineImageStore _medicineImageStore;
 
 
 
@@ -176,7 +182,9 @@ class PrescriptionReviewSubmitter {
 
     if (!permitted) {
 
-      throw StateError('Notification permission is required to set reminders.');
+      throw StateError(
+        'Allow notifications so we can remind you when it’s time to take medicine.',
+      );
 
     }
 
@@ -226,6 +234,17 @@ class PrescriptionReviewSubmitter {
 
       final course = row.reminderSchedule.course;
 
+      String? medicineImagePath;
+      final tempPhoto = row.temporaryPhotoPath;
+      if (tempPhoto != null && tempPhoto.isNotEmpty) {
+        final bytes = await File(tempPhoto).readAsBytes();
+        medicineImagePath = await _medicineImageStore.savePhoto(
+          userId: userId,
+          medicineId: row.id,
+          bytes: bytes,
+        );
+      }
+
       final record = MedicationRecord(
 
         id: row.id,
@@ -267,7 +286,7 @@ class PrescriptionReviewSubmitter {
         reminderScheduleJson: row.reminderSchedule.encodeJson(),
 
         frequencyConfidence: FieldConfidence.known,
-
+        imagePath: medicineImagePath,
       );
 
 
@@ -276,17 +295,23 @@ class PrescriptionReviewSubmitter {
 
 
 
-      remindersScheduled += await _reminderOrchestrator.scheduleMedicine(
-
+      final scheduleResult = await _reminderOrchestrator.scheduleMedicine(
         userId: userId,
-
         displayName: user.displayName,
-
         record: record,
-
         mealProfile: mealProfile,
-
       );
+      if (scheduleResult.permissionMissing) {
+        throw StateError(
+          'Allow alarms and reminders in your phone settings, then try saving again.',
+        );
+      }
+      if (scheduleResult.failure == MedicineScheduleFailure.alarmSetFailed) {
+        throw StateError(
+          'We couldn’t set one or more reminders. Please try again in a moment.',
+        );
+      }
+      remindersScheduled += scheduleResult.scheduledCount;
 
     }
 

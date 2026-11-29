@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:medicine_remainder_app/app/di/providers.dart';
+import 'package:medicine_remainder_app/app/di/user_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medicine_remainder_app/app/di/reminder_providers.dart';
-import 'package:medicine_remainder_app/app/di/user_providers.dart';
 import 'package:medicine_remainder_app/app/router.dart';
 import 'package:medicine_remainder_app/features/medicines/domain/medication_record.dart';
 import 'package:medicine_remainder_app/features/reminders/domain/medication_reminder_schedule.dart';
@@ -45,7 +47,7 @@ class MedicineListScreen extends ConsumerWidget {
           if (kDebugMode)
             IconButton(
               icon: const Icon(Icons.science_outlined),
-              tooltip: 'Gemma 3n LiteRT spike',
+              tooltip: 'Developer tools',
               onPressed: () => context.push(AppRoutes.modelSpike),
             ),
         ],
@@ -71,8 +73,8 @@ class MedicineListScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Scan a prescription and submit confirmed rows to see '
-                      'medicines and reminders here.',
+                      'Take a photo of a prescription, confirm your medicines, '
+                      'and they’ll appear here with reminders.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -100,7 +102,7 @@ class MedicineListScreen extends ConsumerWidget {
         error: (error, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('Could not load medicines: $error'),
+            child: const Text('Could not load medicines. Pull to refresh or try again.'),
           ),
         ),
       ),
@@ -129,6 +131,83 @@ class _MedicineReminderTile extends ConsumerStatefulWidget {
 
 class _MedicineReminderTileState extends ConsumerState<_MedicineReminderTile> {
   bool _deleting = false;
+  Uint8List? _photoBytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPhoto();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MedicineReminderTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.medicine.imagePath != widget.medicine.imagePath) {
+      _loadPhoto();
+    }
+  }
+
+  Future<void> _loadPhoto() async {
+    final path = widget.medicine.imagePath;
+    if (path == null || path.isEmpty) {
+      setState(() => _photoBytes = null);
+      return;
+    }
+    try {
+      final bytes = await ref.read(medicineImageStoreProvider).readBytes(
+            userId: widget.userId,
+            relativePath: path,
+          );
+      if (mounted) {
+        setState(() => _photoBytes = Uint8List.fromList(bytes));
+      }
+    } on Object {
+      if (mounted) {
+        setState(() => _photoBytes = null);
+      }
+    }
+  }
+
+  Future<void> _replacePhoto() async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (file == null) {
+      return;
+    }
+    final bytes = await file.readAsBytes();
+    final relativePath = await ref.read(medicineImageStoreProvider).savePhoto(
+          userId: widget.userId,
+          medicineId: widget.medicine.id,
+          bytes: bytes,
+        );
+    final updated = MedicationRecord(
+      id: widget.medicine.id,
+      userId: widget.medicine.userId,
+      prescriptionId: widget.medicine.prescriptionId,
+      name: widget.medicine.name,
+      strength: widget.medicine.strength,
+      strengthUnit: widget.medicine.strengthUnit,
+      doseInstructions: widget.medicine.doseInstructions,
+      route: widget.medicine.route,
+      frequency: widget.medicine.frequency,
+      duration: widget.medicine.duration,
+      timing: widget.medicine.timing,
+      startAt: widget.medicine.startAt,
+      endAt: widget.medicine.endAt,
+      reviewStatus: widget.medicine.reviewStatus,
+      confirmedAt: widget.medicine.confirmedAt,
+      confirmedByUser: widget.medicine.confirmedByUser,
+      scheduleRuleId: widget.medicine.scheduleRuleId,
+      frequencyConfidence: widget.medicine.frequencyConfidence,
+      reminderScheduleJson: widget.medicine.reminderScheduleJson,
+      imagePath: relativePath,
+    );
+    await ref.read(medicineRepositoryProvider).save(updated);
+    await _loadPhoto();
+  }
 
   Future<void> _confirmDelete() async {
     final name = widget.medicine.name.isEmpty
@@ -174,7 +253,7 @@ class _MedicineReminderTileState extends ConsumerState<_MedicineReminderTile> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not delete: $error')),
+        const SnackBar(content: Text('Could not delete that medicine. Try again.')),
       );
     } finally {
       if (mounted) {
@@ -191,9 +270,16 @@ class _MedicineReminderTileState extends ConsumerState<_MedicineReminderTile> {
     final course = _courseLabel(medicine);
 
     return ListTile(
-      leading: CircleAvatar(
-        child: Text(
-          medicine.name.isNotEmpty ? medicine.name[0].toUpperCase() : '?',
+      leading: GestureDetector(
+        onTap: _replacePhoto,
+        child: CircleAvatar(
+          backgroundImage:
+              _photoBytes != null ? MemoryImage(_photoBytes!) : null,
+          child: _photoBytes == null
+              ? Text(
+                  medicine.name.isNotEmpty ? medicine.name[0].toUpperCase() : '?',
+                )
+              : null,
         ),
       ),
       title: Text(medicine.name.isEmpty ? 'Medicine' : medicine.name),

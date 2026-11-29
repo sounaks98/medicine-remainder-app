@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:medicine_remainder_app/features/prescription/presentation/editable_medicine_row.dart';
 import 'package:medicine_remainder_app/features/prescription/presentation/medicine_review_schedule_section.dart';
 import 'package:medicine_remainder_app/features/reminders/domain/meal_schedule_resolver.dart';
@@ -61,6 +64,21 @@ class _MedicineReviewRowCardState extends State<MedicineReviewRowCard> {
     _prescriptionInstructions.dispose();
     _notes.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (file == null) {
+      return;
+    }
+    row.temporaryPhotoPath = file.path;
+    widget.onChanged();
+    setState(() {});
   }
 
   void _syncRowFromControllers() {
@@ -188,11 +206,51 @@ class _MedicineReviewRowCardState extends State<MedicineReviewRowCard> {
               },
             ),
             const SizedBox(height: 16),
+            Text('Medicine photo (optional)', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (row.temporaryPhotoPath != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.file(
+                      File(row.temporaryPhotoPath!),
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                else
+                  Icon(
+                    Icons.medication_outlined,
+                    size: 48,
+                    color: theme.colorScheme.outline,
+                  ),
+                const SizedBox(width: 12),
+                if (!readOnly) ...[
+                  TextButton.icon(
+                    onPressed: _pickPhoto,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: const Text('Camera / gallery'),
+                  ),
+                  if (row.temporaryPhotoPath != null)
+                    TextButton(
+                      onPressed: () {
+                        row.temporaryPhotoPath = null;
+                        widget.onChanged();
+                        setState(() {});
+                      },
+                      child: const Text('Clear'),
+                    ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 16),
             Text('Additional details', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
             _textField(
               _prescriptionInstructions,
-              'Original prescription instructions (frequency / timing)',
+              'How often and when (from the prescription)',
               readOnly,
               maxLines: 2,
             ),

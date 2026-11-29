@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
-/// App-private prescription image paths and temp lifecycle (P1-01, P5-03).
+/// Stores prescription photos privately on the device.
 class PrescriptionImageStore {
   const PrescriptionImageStore({
     Uuid? uuid,
@@ -22,7 +22,7 @@ class PrescriptionImageStore {
   final PrescriptionImageCipher? _cipher;
   final bool encryptAtRest;
 
-  /// When set (tests), used instead of [getApplicationDocumentsDirectory].
+  /// Optional folder override (used in automated checks).
   final Directory? _rootDirectory;
 
   Future<PrescriptionImageCipher> _resolveCipher() async {
@@ -38,7 +38,7 @@ class PrescriptionImageStore {
     return dir;
   }
 
-  /// Persists [bytes] under app documents only; returns the absolute file path.
+  /// Saves image bytes in the app’s private storage; returns the file path.
   Future<String> saveTemporary(List<int> bytes, {required String mimeType}) async {
     final dir = await _temporaryDirectory();
     final extension = _extensionForMimeType(mimeType, encrypted: encryptAtRest);
@@ -51,7 +51,7 @@ class PrescriptionImageStore {
     return file.path;
   }
 
-  /// Reads decrypted image bytes when encryption is enabled.
+  /// Returns image bytes, decrypting if the file is protected.
   Future<List<int>> readBytes(String path) async {
     final file = File(path);
     final raw = await file.readAsBytes();
@@ -65,7 +65,7 @@ class PrescriptionImageStore {
     return raw;
   }
 
-  /// Deletes a file previously returned by [saveTemporary].
+  /// Removes a temporary image file created during import.
   Future<void> delete(String path) async {
     final dir = await _temporaryDirectory();
     final absolutePath = p.normalize(p.absolute(path));

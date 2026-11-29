@@ -65,7 +65,7 @@ class _PrescriptionMetadataSectionState extends State<PrescriptionMetadataSectio
             const SizedBox(height: 8),
             _row('Doctor', _doctor, 'Dr. name'),
             _row('Facility', _facility, 'Hospital or clinic'),
-            _row('Diagnosis', _diagnosis, 'Condition or ICD note'),
+            _row('Diagnosis', _diagnosis, 'Condition or diagnosis notes'),
             _row('Tests suggested', _tests, 'Labs or imaging'),
             _row('Notes', _notes, 'Additional advice', maxLines: 2),
           ],

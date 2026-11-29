@@ -19,7 +19,9 @@ class UserListScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Profiles')),
       body: usersAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load profiles: $error')),
+        error: (error, _) => const Center(
+          child: Text('Could not load profiles. Please try again.'),
+        ),
         data: (users) {
           if (users.isEmpty) {
             return _EmptyUsersBody(

@@ -57,11 +57,11 @@ class _DocumentVerifyScreenState extends ConsumerState<DocumentVerifyScreen> {
         _ocr = check.ocr;
         _verification = check.verification;
       });
-    } catch (error) {
+    } catch (_) {
       if (!mounted) {
         return;
       }
-      setState(() => _error = error.toString());
+      setState(() => _error = 'We couldn’t check this photo. Please try again.');
     } finally {
       if (mounted) {
         setState(() => _checking = false);
@@ -75,7 +75,7 @@ class _DocumentVerifyScreenState extends ConsumerState<DocumentVerifyScreen> {
     }
     setState(() {
       _extracting = true;
-      _extractionStage = 'Starting extraction…';
+      _extractionStage = 'Reading your prescription…';
     });
     try {
       final bundle = await ref
@@ -111,12 +111,16 @@ class _DocumentVerifyScreenState extends ConsumerState<DocumentVerifyScreen> {
           userId: userId,
         ),
       );
-    } catch (error) {
+    } catch (_) {
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Extraction failed: $error')),
+        const SnackBar(
+          content: Text(
+            'We couldn’t read this prescription. Try a clearer photo.',
+          ),
+        ),
       );
     } finally {
       if (mounted) {
@@ -134,13 +138,13 @@ class _DocumentVerifyScreenState extends ConsumerState<DocumentVerifyScreen> {
     final verification = _verification;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Check document')),
+      appBar: AppBar(title: const Text('Check prescription')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Step 1 of 2 — We confirm that on-device Gemma 3n is available, '
-            'then analyze the image directly (no OCR).',
+            'Step 1 of 2 — We’ll make sure your phone can read prescriptions, '
+            'then look at your photo.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),
@@ -166,7 +170,7 @@ class _DocumentVerifyScreenState extends ConsumerState<DocumentVerifyScreen> {
             Text(verification.summary, style: theme.textTheme.bodyLarge),
             if (verification.signals.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text('Signals', style: theme.textTheme.titleSmall),
+              Text('What we noticed', style: theme.textTheme.titleSmall),
               const SizedBox(height: 4),
               ...verification.signals.map(
                 (signal) => ListTile(
@@ -199,7 +203,7 @@ class _DocumentVerifyScreenState extends ConsumerState<DocumentVerifyScreen> {
                     : const Icon(Icons.arrow_forward),
                 label: Text(
                   _extracting
-                      ? (_extractionStage ?? 'Extracting prescription…')
+                      ? (_extractionStage ?? 'Reading your prescription…')
                       : 'Continue to review',
                 ),
               ),
@@ -242,13 +246,11 @@ class _LikelihoodBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            result.vlmAssisted ? Icons.psychology_outlined : Icons.rule_outlined,
-          ),
+            const Icon(Icons.description_outlined),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              result.vlmAssisted ? '$label (VLM)' : label,
+              label,
               style: theme.textTheme.titleSmall,
             ),
           ),

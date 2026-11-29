@@ -62,7 +62,7 @@ class _PrescriptionReviewScreenState
     }
     setState(() => row.confirmed = true);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${row.name.trim()} confirmed for this session.')),
+      SnackBar(content: Text('${row.name.trim()} confirmed.')),
     );
   }
 
@@ -118,7 +118,9 @@ class _PrescriptionReviewScreenState
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not submit: $error')),
+        const SnackBar(
+          content: Text('Could not save your prescription. Please try again.'),
+        ),
       );
     } finally {
       if (mounted) {
@@ -140,8 +142,8 @@ class _PrescriptionReviewScreenState
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Step 2 of 2 — One combined result from on-device extraction. '
-            'Edit any field, confirm rows you want to keep, or remove mistakes with ✕.',
+            'Step 2 of 2 — Check what we read from your photo. '
+            'Edit anything that looks wrong, confirm the rows you want, or remove mistakes with ✕.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 8),

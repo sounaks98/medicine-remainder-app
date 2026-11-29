@@ -49,7 +49,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save image: $error')),
+        const SnackBar(
+          content: Text('Could not save that photo. Please try again.'),
+        ),
       );
     } finally {
       if (mounted) {
@@ -68,8 +70,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Take a photo or choose an image from your gallery. '
-              'Images are stored only in this app\'s private storage.',
+              'Take a photo or choose one from your gallery. '
+              'Your prescription stays private on this phone.',
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
@@ -90,13 +92,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             if (_savedImagePath != null) ...[
               const SizedBox(height: 24),
               Text(
-                'Saved to app storage:',
+                'Photo saved. Continuing to review…',
                 style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              SelectableText(
-                _savedImagePath!,
-                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
           ],

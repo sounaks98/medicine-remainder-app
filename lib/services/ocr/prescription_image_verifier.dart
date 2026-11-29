@@ -44,7 +44,7 @@ class PrescriptionImageVerifier {
       return PrescriptionVerificationResult(
         likelihood: vlmLikelihood,
         summary: _summaryFor(vlmLikelihood),
-        signals: const ['SmolVLM document classification'],
+        signals: const ['Photo reviewed automatically'],
         vlmAssisted: true,
       );
     }
@@ -58,7 +58,7 @@ class PrescriptionImageVerifier {
       return const PrescriptionVerificationResult(
         likelihood: PrescriptionLikelihood.unlikely,
         summary: 'Very little text was found on this image.',
-        signals: ['Insufficient OCR text length'],
+        signals: ['Very little text found on the photo'],
       );
     }
 
@@ -67,19 +67,19 @@ class PrescriptionImageVerifier {
 
     if (_medicationKeywords.hasMatch(trimmed)) {
       score += 2;
-      signals.add('Medication or dosage keywords detected');
+      signals.add('Looks like medicine wording');
     }
     if (_clinicianKeywords.hasMatch(trimmed)) {
       score += 1;
-      signals.add('Clinician or facility keywords detected');
+      signals.add('Doctor or clinic name spotted');
     }
     if (RegExp(r'\d').hasMatch(trimmed)) {
       score += 1;
-      signals.add('Numeric dosage patterns present');
+      signals.add('Dose amounts found');
     }
     if (trimmed.split(RegExp(r'\r?\n')).where((l) => l.trim().length > 2).length >= 2) {
       score += 1;
-      signals.add('Structured multi-line layout');
+      signals.add('Several lines of text');
     }
 
     final likelihood = switch (score) {
@@ -102,7 +102,7 @@ class PrescriptionImageVerifier {
       PrescriptionLikelihood.uncertain =>
         'This may be a prescription. Please verify before continuing.',
       PrescriptionLikelihood.unlikely =>
-        'This does not look like a prescription. Try a clearer Rx photo.',
+        'This does not look like a prescription. Try a clearer photo.',
     };
   }
 }

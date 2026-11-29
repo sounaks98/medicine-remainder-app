@@ -54,7 +54,7 @@ class _UserProfileSettingsScreenState
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save: $error')),
+        const SnackBar(content: Text('Could not save your changes. Try again.')),
       );
     } finally {
       if (mounted) {

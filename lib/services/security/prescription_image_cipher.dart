@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// AES encryption for prescription images at rest (P5-03).
+/// Encrypts prescription photos stored on the phone.
 class PrescriptionImageCipher {
   PrescriptionImageCipher(this._key);
 
