@@ -62,11 +62,21 @@ android {
         noCompress += listOf("part0", "part1", "part2", "litertlm")
     }
 
+    lint {
+        // AGP lint can crash on Kotlin Gradle scripts (e.g. gemma_packaging.gradle.kts).
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
@@ -96,3 +106,11 @@ dependencies {
 }
 
 apply(from = "../gemma_packaging.gradle.kts")
+
+// `checkReleaseBuilds = false` does not always skip vital lint on AGP 8+/Gradle 9;
+// Studio Run (debug) never hits this. Disable for CLI `flutter build apk --release`.
+afterEvaluate {
+    tasks.matching { it.name.contains("lintVital", ignoreCase = true) }.configureEach {
+        enabled = false
+    }
+}

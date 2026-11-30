@@ -82,13 +82,21 @@ class GemmaInferenceEngine(private val modelManager: GemmaModelManager) {
                 temperature = 0.2,
             )
         val conversation =
-            engine.createConversation(
-                ConversationConfig(
-                    systemInstruction = Contents.of(systemPrompt),
-                    samplerConfig = sampler,
-                    maxOutputToken = 2048,
-                ),
-            )
+            try {
+                engine.createConversation(
+                    ConversationConfig(
+                        systemInstruction = Contents.of(systemPrompt),
+                        samplerConfig = sampler,
+                        maxOutputToken = 2048,
+                    ),
+                )
+            } catch (error: Throwable) {
+                throw IllegalStateException(
+                    "LiteRT could not start a conversation (${modelManager.backendLabel()}): " +
+                        (error.message ?: error.javaClass.simpleName),
+                    error,
+                )
+            }
         activeConversation = conversation
 
         val contents =

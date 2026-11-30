@@ -66,6 +66,13 @@ flowchart TB
 | **Data** | `lib/data/`, `lib/features/*/data/` | Drift DB, repositories, file stores |
 | **App shell** | `lib/app/` | `MaterialApp`, `go_router`, global providers |
 
+## Launch sequence
+
+1. **Android window** — `LaunchTheme` and the API 31 splash API use pale mint (`#E8F5EE`) with no launcher bitmap so the OS hand-off matches Flutter.
+2. **`AppStartup`** — `main.dart` only calls `WidgetsFlutterBinding.ensureInitialized()` and `runApp(AppStartup(...))`. `bootstrapMedicineReminderApp` runs in parallel with the splash (timezone, notifications, alarm runtime, DB — not `FlutterEdgeAi`, which is lazy for the dev spike only).
+3. **`DoseAiSplashScreen`** — Static `assets/images/Logo.png`, title, and tagline on mint. It is not a route; it stays until init finishes.
+4. **Gate** — `MedicineReminderApp` inside `ProviderScope` builds when initialization succeeds. On failure the splash stays and shows the error. Router redirects and `ReminderBootstrap` are unchanged after hand-off.
+
 ## Storage layout (multi-user, in-app)
 
 ### Database
@@ -169,7 +176,9 @@ Implementations (by phase):
 
 | Path | Responsibility |
 |------|----------------|
-| `main.dart` | Entry; `ProviderScope` + router (wired in later P0 tasks) |
+| `main.dart` | Entry; `AppStartup` + splash gate |
+| `app/app_startup.dart` | Parallel init + splash hand-off |
+| `app/splash/` | Dose AI launch animation |
 | `app/app.dart` | Theme, root widget |
 | `app/router.dart` | `go_router` routes |
 | `app/di/providers.dart` | Riverpod providers for services and repos |

@@ -83,6 +83,7 @@ flutter:
     - assets/models/gemma3n_manifest.json
     - assets/prompts/prescription_extraction_system.txt
     - assets/alarm/Homecoming.mp3
+    - assets/images/Logo.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
