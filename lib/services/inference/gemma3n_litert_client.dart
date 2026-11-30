@@ -6,6 +6,8 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 
 import 'package:image/image.dart' as img;
 
+import 'package:medicine_remainder_app/shared/config/flutter_edge_ai_init.dart';
+
 
 
 /// Longest edge for vision input (memory / encoder stability on 4–6 GB devices).
@@ -92,10 +94,9 @@ class FlutterEdgeGemma3nClient implements Gemma3nLitertClient {
 
   @override
 
-  Future<bool> isModelInstalled(String modelFileName) {
-
+  Future<bool> isModelInstalled(String modelFileName) async {
+    await ensureFlutterEdgeAiInitialized();
     return FlutterEdgeAi.isModelInstalled(modelFileName);
-
   }
 
 
@@ -115,6 +116,7 @@ class FlutterEdgeGemma3nClient implements Gemma3nLitertClient {
     CancelToken? cancelToken,
 
   }) async {
+    await ensureFlutterEdgeAiInitialized(huggingFaceToken: huggingFaceToken);
 
     var builder = FlutterEdgeAi.installModel(
 
@@ -333,11 +335,10 @@ class FlutterEdgeGemma3nClient implements Gemma3nLitertClient {
   }) async {
 
     if (_loadedModel != null && _cachedHfRepo == hfRepo) {
-
       return _loadedModel!;
-
     }
 
+    await ensureFlutterEdgeAiInitialized(huggingFaceToken: huggingFaceToken);
     await releaseRuntime();
 
     _cachedHfRepo = hfRepo;

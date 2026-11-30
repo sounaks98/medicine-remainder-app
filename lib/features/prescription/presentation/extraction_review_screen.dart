@@ -74,7 +74,7 @@ class _ExtractionReviewScreenState extends State<ExtractionReviewScreen> {
     final import = widget.prescriptionImport;
     if (import == null) {
       setState(() {
-        _confirmError = 'Confirm handler not configured.';
+        _confirmError = 'Saving isn’t available right now. Go back and try again.';
       });
       return;
     }
@@ -90,7 +90,7 @@ class _ExtractionReviewScreenState extends State<ExtractionReviewScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Confirmed ${records.length} medicine(s). Reminders unlock after scheduling.',
+            'Saved ${records.length} medicine(s). You can set reminders next.',
           ),
         ),
       );
@@ -106,13 +106,13 @@ class _ExtractionReviewScreenState extends State<ExtractionReviewScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Review extraction')),
+      appBar: AppBar(title: const Text('Review medicines')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Edit extracted fields. Uncertain values are highlighted; '
-            'nothing is saved until you confirm.',
+            'Check each field below. Items we’re unsure about are highlighted. '
+            'Nothing is saved until you tap Confirm.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 12),

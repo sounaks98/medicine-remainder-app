@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medicine_remainder_app/app/di/providers.dart';
+import 'package:medicine_remainder_app/features/prescription/application/prescription_flow_state.dart';
 import 'package:medicine_remainder_app/app/router.dart';
 import 'package:medicine_remainder_app/features/prescription/presentation/document_verify_screen.dart';
 
@@ -38,6 +39,7 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         return;
       }
       setState(() => _savedImagePath = path);
+      ref.read(prescriptionFlowProvider.notifier).setDocumentImagePath(path);
       await context.push(
         AppRoutes.documentVerify,
         extra: DocumentVerifyRouteArgs(imagePath: path),
@@ -47,7 +49,9 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save image: $error')),
+        const SnackBar(
+          content: Text('Could not save that photo. Please try again.'),
+        ),
       );
     } finally {
       if (mounted) {
@@ -66,8 +70,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Take a photo or choose an image from your gallery. '
-              'Images are stored only in this app\'s private storage.',
+              'Take a photo or choose one from your gallery. '
+              'Your prescription stays private on this phone.',
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
@@ -88,13 +92,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
             if (_savedImagePath != null) ...[
               const SizedBox(height: 24),
               Text(
-                'Saved to app storage:',
+                'Photo saved. Continuing to review…',
                 style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              SelectableText(
-                _savedImagePath!,
-                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
           ],

@@ -28,7 +28,7 @@ class PrescriptionRecord {
   final DateTime updatedAt;
 }
 
-/// Prescription container persistence and image cleanup (P5-02).
+/// Saves prescription records and removes old image files when needed.
 class PrescriptionRepository {
   PrescriptionRepository({
     required AppDatabase database,

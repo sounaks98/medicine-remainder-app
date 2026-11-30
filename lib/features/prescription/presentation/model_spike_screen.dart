@@ -7,7 +7,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:medicine_remainder_app/app/di/providers.dart';
 import 'package:medicine_remainder_app/services/inference/gemma3n_litert_service.dart';
 import 'package:medicine_remainder_app/services/inference/inference_result.dart';
-import 'package:medicine_remainder_app/shared/config/huggingface_token.dart';
 import 'package:medicine_remainder_app/shared/platform/device_abi.dart';
 
 /// Development-only Gemma 3n LiteRT-LM feasibility UI (not a medication workflow).
@@ -29,30 +28,25 @@ class _ModelSpikeScreenState extends ConsumerState<ModelSpikeScreen> {
   Widget build(BuildContext context) {
     if (!kDebugMode) {
       return const Scaffold(
-        body: Center(child: Text('Spike screen is debug-only.')),
+        body: Center(child: Text('This screen is only available in developer builds.')),
       );
     }
 
     final service = ref.watch(gemma3nLitertServiceProvider);
-    final manifest = service.manifest;
-
     return ListenableBuilder(
       listenable: service,
       builder: (context, _) {
         final state = service.state;
         final litertOk = deviceSupportsLitertLm;
-        final abi = deviceAbiDescription();
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Gemma 3n spike'),
+            title: const Text('Developer test'),
           ),
           body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'HF repo: ${manifest?.hfRepo ?? "google/gemma-3n-E2B-it-litert-lm"}\n'
-            'Artifact: ${manifest?.artifactFileName ?? "gemma-3n-E2B-it-int4.litertlm"} · arm64 · ~3.7 GB\n'
-            'HF token: ${resolveHuggingFaceToken() != null ? "configured" : "missing — set HUGGINGFACE_TOKEN and full restart"}',
+            'For developers: test whether this device can read a prescription photo.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -62,10 +56,8 @@ class _ModelSpikeScreenState extends ConsumerState<ModelSpikeScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Text(
-                  'This ABI cannot run Gemma (.litertlm).\n'
-                  'Detected: ${abi ?? "non-Android"}.\n'
-                  'Use a physical arm64 phone or an emulator image labeled '
-                  '"ARM 64" (not x86_64).',
+                  'This phone type can’t run the prescription reader test.\n'
+                  'Try a recent Android phone, or an emulator set up for ARM.',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onErrorContainer,
                   ),
@@ -84,7 +76,7 @@ class _ModelSpikeScreenState extends ConsumerState<ModelSpikeScreen> {
             ),
           if (state == Gemma3nServiceState.loading && _downloadPercent >= 100)
             const Text(
-              'Loading model into memory (1–3+ min first time)…',
+              'First load can take a few minutes…',
               style: TextStyle(fontSize: 12),
             ),
           const SizedBox(height: 16),
@@ -98,7 +90,7 @@ class _ModelSpikeScreenState extends ConsumerState<ModelSpikeScreen> {
                         state == Gemma3nServiceState.running
                     ? null
                     : () => _loadModel(service),
-                child: const Text('Download / load model'),
+                child: const Text('Prepare reader'),
               ),
               OutlinedButton(
                 onPressed: state == Gemma3nServiceState.loading
@@ -116,13 +108,13 @@ class _ModelSpikeScreenState extends ConsumerState<ModelSpikeScreen> {
                         state != Gemma3nServiceState.ready
                     ? null
                     : () => _runInference(service),
-                child: const Text('Run image + text'),
+                child: const Text('Try a test photo'),
               ),
               OutlinedButton(
                 onPressed: state == Gemma3nServiceState.running
                     ? () => service.cancelInference()
                     : null,
-                child: const Text('Cancel inference'),
+                child: const Text('Cancel'),
               ),
             ],
           ),
@@ -196,12 +188,16 @@ class _MetricsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Success: ${result.isSuccess}'),
+            Text(
+              result.isSuccess ? 'Test finished successfully.' : 'Test did not succeed.',
+            ),
             if (result.inferenceDuration != null)
-              Text('Inference: ${result.inferenceDuration!.inMilliseconds} ms'),
+              Text(
+                'Finished in about '
+                '${(result.inferenceDuration!.inMilliseconds / 1000).round()} seconds.',
+              ),
             if (result.tokensApprox != null)
-              Text('~${result.tokensApprox} words'),
-            if (result.errorKind != null) Text('Error: ${result.errorKind}'),
+              Text('About ${result.tokensApprox} words read.'),
             if (result.errorMessage != null)
               Text(
                 result.errorMessage!,

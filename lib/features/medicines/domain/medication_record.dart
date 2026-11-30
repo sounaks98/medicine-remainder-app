@@ -22,6 +22,8 @@ class MedicationRecord {
     required this.confirmedByUser,
     this.scheduleRuleId,
     this.frequencyConfidence = FieldConfidence.known,
+    this.reminderScheduleJson,
+    this.imagePath,
   });
 
   final String id;
@@ -42,6 +44,9 @@ class MedicationRecord {
   final bool confirmedByUser;
   final String? scheduleRuleId;
   final FieldConfidence frequencyConfidence;
+  /// JSON blob: [MedicationReminderSchedule] (user-confirmed rules).
+  final String? reminderScheduleJson;
+  final String? imagePath;
 
   static MedicationRecord fromConfirmedDraft({
     required String medicineId,

@@ -9,7 +9,7 @@ import 'package:medicine_remainder_app/shared/models/medication_extraction_draft
 import 'package:medicine_remainder_app/shared/validation/extraction_validator.dart';
 import 'package:uuid/uuid.dart';
 
-/// Use cases: import image, run OCR, request structured extraction, confirm (P4-04).
+/// Picks a prescription photo, reads it, and prepares rows for your review.
 class PrescriptionImport {
   PrescriptionImport({
     required this.imageStore,
@@ -36,10 +36,10 @@ class PrescriptionImport {
   List<MedicationRecord> get sessionConfirmed =>
       List<MedicationRecord>.unmodifiable(_sessionConfirmed);
 
-  /// Returns the app-private path, or `null` if the user cancelled the picker.
+  /// Returns where the image was saved, or null if you cancelled.
   Future<String?> importFromGallery() => _importImage(ImageSource.gallery);
 
-  /// Returns the app-private path, or `null` if the user cancelled the picker.
+  /// Returns where the image was saved, or null if you cancelled.
   Future<String?> importFromCamera() => _importImage(ImageSource.camera);
 
   Future<String?> _importImage(ImageSource source) async {
@@ -66,9 +66,9 @@ class PrescriptionImport {
     throw UnimplementedError('P1-06');
   }
 
-  /// Confirms a reviewed draft into immutable [MedicationRecord]s.
+  /// Saves medicines you confirmed during review.
   ///
-  /// Without an explicit confirm call, nothing is written to [MedicineRepository].
+  /// Nothing is stored until you confirm each row.
   Future<List<MedicationRecord>> confirmExtraction({
     required MedicationExtractionDraft draft,
     required String userId,
